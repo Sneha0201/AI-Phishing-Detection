@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Dashboard | AI Phishing Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #101827;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        .navbar {
+            background: #172337;
+        }
+        .dashboard-card {
+            background: #1c2b40;
+            border: 1px solid #30435d;
+            border-radius: 14px;
+            padding: 25px;
+            height: 100%;
+        }
+        .dashboard-card h2 {
+            font-size: 36px;
+            font-weight: bold;
+        }
+        .dashboard-card p {
+            color: #b8c5d6;
+            margin-bottom: 8px;
+        }
+        .total { border-left: 5px solid #38bdf8; }
+        .high { border-left: 5px solid #ef4444; }
+        .suspicious { border-left: 5px solid #f59e0b; }
+        .low { border-left: 5px solid #22c55e; }
+        a { color: #7dd3fc; text-decoration: none; }
+    </style>
+</head>
+
+<body>
+<nav class="navbar navbar-dark px-4 py-3">
+    <span class="navbar-brand fw-bold">AI Phishing Detection Platform</span>
+    <div>
+        <a href="/" class="me-3">Home</a>
+        <a href="/history">Scan History</a>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <h2 class="mb-2">Security Dashboard</h2>
+    <p class="text-secondary mb-4">Overview of phishing detection activity</p>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="dashboard-card total">
+                <p>Total Scans</p>
+                <h2>{{ stats.total }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="dashboard-card high">
+                <p>High Risk</p>
+                <h2>{{ stats.high_risk }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="dashboard-card suspicious">
+                <p>Suspicious</p>
+                <h2>{{ stats.suspicious }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="dashboard-card low">
+                <p>Low Risk</p>
+                <h2>{{ stats.low_risk }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5">
+        <a href="/" class="btn btn-info me-2">Scan New Content</a>
+        <a href="/history" class="btn btn-outline-light">View Scan History</a>
+    </div>
+</div>
+</body>
+</html>
