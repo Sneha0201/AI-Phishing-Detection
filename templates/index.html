@@ -14,22 +14,21 @@
             font-family: Arial, sans-serif;
         }
 
-        .navbar {
-            background: #172337;
-        }
+        .navbar { background: #172337; }
 
         .main-container {
             max-width: 1050px;
             margin: 45px auto;
         }
 
-        .scanner-card {
+        .scanner-card, .result-card {
             background: #1c2b40;
             border: 1px solid #30435d;
             border-radius: 14px;
             padding: 25px;
-            height: 100%;
         }
+
+        .scanner-card { height: 100%; }
 
         .form-control {
             background: #26384f;
@@ -42,25 +41,14 @@
             color: white;
         }
 
-        .form-control::placeholder {
-            color: #b8c5d6;
-        }
-
-        .result-card {
-            background: #1c2b40;
-            border: 1px solid #30435d;
-            border-radius: 12px;
-            padding: 20px;
-        }
+        .form-control::placeholder { color: #b8c5d6; }
 
         .risk-score {
             font-size: 32px;
             font-weight: bold;
         }
 
-        .text-muted-custom {
-            color: #b8c5d6;
-        }
+        .text-muted-custom { color: #b8c5d6; }
     </style>
 </head>
 
@@ -71,9 +59,17 @@
         AI Phishing Detection Platform
     </span>
 
-    <div>
-        <a href="/dashboard" class="text-info me-3">Dashboard</a>
+    <div class="d-flex align-items-center gap-3">
+        <a href="/dashboard" class="text-info">Dashboard</a>
         <a href="/history" class="text-info">Scan History</a>
+
+        <span class="text-light">
+            {{ current_user.username }}
+        </span>
+
+        <a href="/logout" class="btn btn-outline-danger btn-sm">
+            Logout
+        </a>
     </div>
 </nav>
 
@@ -86,12 +82,18 @@
         </p>
     </div>
 
-    <!-- URL Scanner -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
     <div class="row g-4">
 
         <div class="col-md-6">
             <div class="scanner-card">
-
                 <h3 class="mb-3">URL Phishing Scanner</h3>
 
                 <p class="text-muted-custom">
@@ -113,14 +115,11 @@
                         Scan URL
                     </button>
                 </form>
-
             </div>
         </div>
 
-        <!-- Email Scanner -->
         <div class="col-md-6">
             <div class="scanner-card">
-
                 <h3 class="mb-3">Email Phishing Scanner</h3>
 
                 <p class="text-muted-custom">
@@ -142,17 +141,13 @@
                         Scan Email
                     </button>
                 </form>
-
             </div>
         </div>
 
     </div>
 
-    <!-- URL Detection Result -->
     {% if url_result %}
-
     <div class="result-card mt-4">
-
         <h3>URL Detection Result</h3>
 
         <p class="text-muted-custom">
@@ -171,93 +166,68 @@
             {{ url_result.score }}/100
         </div>
 
-        <h5 class="mt-2">
-            Status: {{ url_result.status }}
-        </h5>
+        <h5 class="mt-2">Status: {{ url_result.status }}</h5>
 
         <h6 class="mt-3">Detection Reasons:</h6>
 
         {% if url_result.reasons %}
-            <ul>
-                {% for reason in url_result.reasons %}
-                    <li>{{ reason }}</li>
-                {% endfor %}
-            </ul>
+        <ul>
+            {% for reason in url_result.reasons %}
+            <li>{{ reason }}</li>
+            {% endfor %}
+        </ul>
         {% else %}
-            <p>No suspicious indicators detected by the rule-based scanner.</p>
+        <p>No suspicious indicators detected by the rule-based scanner.</p>
         {% endif %}
-
     </div>
-
     {% endif %}
 
-    <!-- VirusTotal Result -->
     {% if vt_result %}
-
     <div class="result-card mt-4">
-
         <h3 class="text-info">VirusTotal Security Report</h3>
 
         <p>{{ vt_result.message }}</p>
 
         {% if vt_result.status == "Completed" %}
-
         <div class="row text-center mt-4">
 
             <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-danger">
-                    {{ vt_result.malicious }}
-                </h2>
+                <h2 class="text-danger">{{ vt_result.malicious }}</h2>
                 <p>Malicious</p>
             </div>
 
             <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-warning">
-                    {{ vt_result.suspicious }}
-                </h2>
+                <h2 class="text-warning">{{ vt_result.suspicious }}</h2>
                 <p>Suspicious</p>
             </div>
 
             <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-success">
-                    {{ vt_result.harmless }}
-                </h2>
+                <h2 class="text-success">{{ vt_result.harmless }}</h2>
                 <p>Harmless</p>
             </div>
 
             <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-info">
-                    {{ vt_result.undetected }}
-                </h2>
+                <h2 class="text-info">{{ vt_result.undetected }}</h2>
                 <p>Undetected</p>
             </div>
 
         </div>
 
         {% elif vt_result.status == "Pending" %}
-
         <div class="alert alert-warning">
-            VirusTotal analysis is still processing.
-            Please scan again later.
+            Analysis is still processing. Please try again later.
         </div>
 
         {% else %}
-
         <div class="alert alert-danger">
             {{ vt_result.message }}
         </div>
-
         {% endif %}
-
     </div>
-
     {% endif %}
 
-    <!-- Email Detection Result -->
     {% if email_result %}
-
     <div class="result-card mt-4">
-
         <h3>Email Detection Result</h3>
 
         <div class="risk-score
@@ -272,33 +242,29 @@
             {{ email_result.score }}/100
         </div>
 
-        <h5 class="mt-2">
-            Status: {{ email_result.status }}
-        </h5>
+        <h5 class="mt-2">Status: {{ email_result.status }}</h5>
 
         <h6 class="mt-3">Detection Reasons:</h6>
 
         {% if email_result.reasons %}
-            <ul>
-                {% for reason in email_result.reasons %}
-                    <li>{{ reason }}</li>
-                {% endfor %}
-            </ul>
+        <ul>
+            {% for reason in email_result.reasons %}
+            <li>{{ reason }}</li>
+            {% endfor %}
+        </ul>
         {% else %}
-            <p>No suspicious indicators detected by the rule-based scanner.</p>
+        <p>No suspicious indicators detected by the rule-based scanner.</p>
         {% endif %}
 
         {% if email_result.urls %}
-            <h6>URLs Found in Email:</h6>
-            <ul>
-                {% for link in email_result.urls %}
-                    <li>{{ link }}</li>
-                {% endfor %}
-            </ul>
+        <h6>URLs Found in Email:</h6>
+        <ul>
+            {% for link in email_result.urls %}
+            <li>{{ link }}</li>
+            {% endfor %}
+        </ul>
         {% endif %}
-
     </div>
-
     {% endif %}
 
     <div class="text-center mt-5 mb-4">
