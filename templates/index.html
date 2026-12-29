@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AI Phishing Detection Platform</title>
 
     <!-- Bootstrap CSS -->
@@ -20,14 +21,20 @@
 
     <!-- Navigation -->
     <nav class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
-        <h4 class="text-info fw-bold">AI Phishing Detector</h4>
+
+        <h4 class="text-info fw-bold">
+            AI Phishing Detector
+        </h4>
 
         <div class="d-flex align-items-center gap-3 flex-wrap">
-            <a href="/dashboard" class="text-info text-decoration-none">
+
+            <a href="{{ url_for('dashboard') }}"
+               class="text-info text-decoration-none">
                 Dashboard
             </a>
 
-            <a href="/history" class="text-info text-decoration-none">
+            <a href="{{ url_for('scan_history') }}"
+               class="text-info text-decoration-none">
                 Scan History
             </a>
 
@@ -35,61 +42,101 @@
                 {{ current_user.username }}
             </span>
 
-            <a href="/logout"
-               class="btn btn-outline-danger btn-sm"
-               onclick="return confirmLogout();">
-                Logout
-            </a>
+            <!-- Secure POST Logout -->
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="btn btn-outline-danger btn-sm"
+                        onclick="return confirm('Are you sure you want to logout?');">
+                    Logout
+                </button>
+            </form>
+
         </div>
     </nav>
 
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show">
+            <div class="alert alert-{{ category }} alert-dismissible fade show"
+                 role="alert">
+
                 {{ message }}
-                <button type="button" class="btn-close"
-                        data-bs-dismiss="alert"></button>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+                </button>
+
             </div>
         {% endfor %}
     {% endwith %}
 
-    <!-- Heading -->
+    <!-- Main Heading -->
     <div class="text-center mb-5">
-        <h1 class="fw-bold text-info">AI Phishing Detection Platform</h1>
+
+        <h1 class="fw-bold text-info">
+            AI Phishing Detection Platform
+        </h1>
+
         <p class="text-light">
             Detect suspicious URLs and phishing emails using intelligent
             security analysis.
         </p>
+
     </div>
 
     <div class="row g-4">
 
-        <!-- URL Scanner -->
+        <!-- URL Detection -->
         <div class="col-md-6">
+
             <div class="card p-4 h-100">
-                <h3 class="text-info mb-3">URL Detection</h3>
 
-                <form method="POST" onsubmit="showLoading(this.querySelector('button[type=submit]'))">
-                    <input type="hidden" name="scan_type" value="url">
+                <h3 class="text-info mb-3">
+                    URL Detection
+                </h3>
 
-                    <label class="form-label">Enter Website URL</label>
+                <form method="POST"
+                      action="{{ url_for('home') }}"
+                      onsubmit="showLoading(this.querySelector('button[type=submit]'))">
 
-                    <input type="text"
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="scan_type"
+                           value="url">
+
+                    <label class="form-label">
+                        Enter Website URL
+                    </label>
+
+                    <input type="url"
                            name="url"
                            class="form-control mb-3"
                            placeholder="https://example.com"
+                           maxlength="2048"
                            required>
 
-                    <button type="submit" class="btn btn-info w-100">
+                    <button type="submit"
+                            class="btn btn-info w-100">
                         Scan URL
                     </button>
+
                 </form>
 
                 {% if url_result %}
+
                     <hr>
 
-                    <h5 class="text-info">URL Scan Result</h5>
+                    <h5 class="text-info">
+                        URL Scan Result
+                    </h5>
 
                     <p>
                         <strong>Risk Score:</strong>
@@ -115,45 +162,92 @@
 
                     <!-- VirusTotal Results -->
                     <hr>
-                    <h5 class="text-info">VirusTotal Analysis</h5>
+
+                    <h5 class="text-info">
+                        VirusTotal Analysis
+                    </h5>
 
                     {% if vt_result and vt_result.success %}
-                        {% if vt_result.stats %}
-                            <p class="text-success">Analysis Completed</p>
 
-                            <p>Malicious: {{ vt_result.stats.malicious }}</p>
-                            <p>Suspicious: {{ vt_result.stats.suspicious }}</p>
-                            <p>Harmless: {{ vt_result.stats.harmless }}</p>
-                            <p>Undetected: {{ vt_result.stats.undetected }}</p>
+                        {% if vt_result.stats %}
+
+                            <p class="text-success">
+                                Analysis Completed
+                            </p>
+
+                            <p>
+                                <strong>Malicious:</strong>
+                                {{ vt_result.stats.malicious }}
+                            </p>
+
+                            <p>
+                                <strong>Suspicious:</strong>
+                                {{ vt_result.stats.suspicious }}
+                            </p>
+
+                            <p>
+                                <strong>Harmless:</strong>
+                                {{ vt_result.stats.harmless }}
+                            </p>
+
+                            <p>
+                                <strong>Undetected:</strong>
+                                {{ vt_result.stats.undetected }}
+                            </p>
+
                         {% else %}
+
                             <p class="text-warning">
                                 Analysis is pending. Please try again later.
                             </p>
+
                         {% endif %}
+
                     {% elif vt_result %}
+
                         <p class="text-warning">
-                            VirusTotal: {{ vt_result.message }}
+                            VirusTotal:
+                            {{ vt_result.message }}
                         </p>
+
                     {% endif %}
 
                 {% endif %}
+
             </div>
+
         </div>
 
-        <!-- Email Scanner -->
+        <!-- Email Detection -->
         <div class="col-md-6">
+
             <div class="card p-4 h-100">
-                <h3 class="text-info mb-3">Email Detection</h3>
 
-                <form method="POST" onsubmit="showLoading(this.querySelector('button[type=submit]'))">
-                    <input type="hidden" name="scan_type" value="email">
+                <h3 class="text-info mb-3">
+                    Email Detection
+                </h3>
 
-                    <label class="form-label">Paste Email Content</label>
+                <form method="POST"
+                      action="{{ url_for('home') }}"
+                      onsubmit="showLoading(this.querySelector('button[type=submit]'))">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="scan_type"
+                           value="email">
+
+                    <label class="form-label">
+                        Paste Email Content
+                    </label>
 
                     <textarea name="email_text"
                               id="email_text"
                               class="form-control mb-2"
                               rows="6"
+                              maxlength="20000"
                               placeholder="Paste suspicious email here..."
                               oninput="updateCharacterCount()"
                               required></textarea>
@@ -162,15 +256,20 @@
                         0 characters
                     </small>
 
-                    <button type="submit" class="btn btn-info w-100 mt-3">
+                    <button type="submit"
+                            class="btn btn-info w-100 mt-3">
                         Scan Email
                     </button>
+
                 </form>
 
                 {% if email_result %}
+
                     <hr>
 
-                    <h5 class="text-info">Email Scan Result</h5>
+                    <h5 class="text-info">
+                        Email Scan Result
+                    </h5>
 
                     <p>
                         <strong>Risk Score:</strong>
@@ -185,23 +284,36 @@
                     <strong>Detection Reasons:</strong>
 
                     {% if email_result.reasons %}
+
                         <ul>
                             {% for reason in email_result.reasons %}
                                 <li>{{ reason }}</li>
                             {% endfor %}
                         </ul>
+
                     {% else %}
+
                         <p>No suspicious indicators found.</p>
+
                     {% endif %}
+
                 {% endif %}
+
             </div>
+
         </div>
 
     </div>
 
     <!-- Footer -->
     <footer class="text-center mt-5 text-light">
-        <p>AI Phishing Detection Platform | Developed by Sneha Chaurasia</p>
+
+        <p>
+            AI Phishing Detection Platform
+            <br>
+            Developed by Sneha Chaurasia
+        </p>
+
     </footer>
 
 </div>
@@ -211,7 +323,8 @@
 </script>
 
 <!-- Custom JavaScript -->
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}">
+</script>
 
 </body>
 </html>
