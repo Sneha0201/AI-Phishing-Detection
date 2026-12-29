@@ -1,0 +1,29 @@
+body {
+    background: linear-gradient(135deg, #071b3a, #102d55);
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+}
+
+.card {
+    background-color: #123b65;
+    border: 1px solid #24577e;
+    border-radius: 12px;
+}
+
+h1, h2, h3 {
+    font-weight: 700;
+}
+
+.form-control {
+    border-radius: 8px;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+footer {
+    margin-top: 30px;
+    text-align: center;
+}
