@@ -1,3 +1,4 @@
+from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 
 DATABASE_NAME = "phishing_detection.db"
@@ -8,10 +9,10 @@ def get_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
-
 def create_table():
     conn = get_connection()
 
+    # Scan history table
     conn.execute("""
         CREATE TABLE IF NOT EXISTS scans (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,9 +25,19 @@ def create_table():
         )
     """)
 
+    # User accounts table
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     conn.commit()
     conn.close()
-
 
 def save_scan(scan_type, content, result):
 
@@ -92,3 +103,37 @@ def get_dashboard_stats():
         "suspicious": suspicious,
         "low_risk": low_risk
     }
+
+def register_user(username, email, password):
+    conn = get_connection()
+
+    try:
+        password_hash = generate_password_hash(password)
+
+        conn.execute("""
+            INSERT INTO users (username, email, password_hash)
+            VALUES (?, ?, ?)
+        """, (username, email, password_hash))
+
+        conn.commit()
+        return True
+
+    except sqlite3.IntegrityError:
+        return False
+
+    finally:
+        conn.close()
+
+def verify_user(email, password):
+    conn = get_connection()
+
+    user = conn.execute("""
+        SELECT * FROM users WHERE email = ?
+    """, (email,)).fetchone()
+
+    conn.close()
+
+    if user and check_password_hash(user["password_hash"], password):
+        return user
+
+    return None
