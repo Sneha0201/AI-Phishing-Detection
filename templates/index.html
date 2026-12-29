@@ -5,276 +5,213 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Phishing Detection Platform</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
 
-    <style>
-        body {
-            background: #101827;
-            color: white;
-            font-family: Arial, sans-serif;
-        }
-
-        .navbar { background: #172337; }
-
-        .main-container {
-            max-width: 1050px;
-            margin: 45px auto;
-        }
-
-        .scanner-card, .result-card {
-            background: #1c2b40;
-            border: 1px solid #30435d;
-            border-radius: 14px;
-            padding: 25px;
-        }
-
-        .scanner-card { height: 100%; }
-
-        .form-control {
-            background: #26384f;
-            color: white;
-            border: 1px solid #43566f;
-        }
-
-        .form-control:focus {
-            background: #26384f;
-            color: white;
-        }
-
-        .form-control::placeholder { color: #b8c5d6; }
-
-        .risk-score {
-            font-size: 32px;
-            font-weight: bold;
-        }
-
-        .text-muted-custom { color: #b8c5d6; }
-    </style>
+    <!-- Custom CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
-<nav class="navbar navbar-dark px-4 py-3">
-    <span class="navbar-brand fw-bold">
-        AI Phishing Detection Platform
-    </span>
+<div class="container py-4">
 
-    <div class="d-flex align-items-center gap-3">
-        <a href="/dashboard" class="text-info">Dashboard</a>
-        <a href="/history" class="text-info">Scan History</a>
+    <!-- Navigation -->
+    <nav class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
+        <h4 class="text-info fw-bold">AI Phishing Detector</h4>
 
-        <span class="text-light">
-            {{ current_user.username }}
-        </span>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <a href="/dashboard" class="text-info text-decoration-none">
+                Dashboard
+            </a>
 
-        <a href="/logout" class="btn btn-outline-danger btn-sm">
-            Logout
-        </a>
-    </div>
-</nav>
+            <a href="/history" class="text-info text-decoration-none">
+                Scan History
+            </a>
 
-<div class="container main-container">
+            <span class="text-light">
+                {{ current_user.username }}
+            </span>
 
-    <div class="text-center mb-5">
-        <h1 class="fw-bold">AI Phishing Detection Platform</h1>
-        <p class="text-muted-custom">
-            Detect suspicious URLs and phishing emails using security analysis.
-        </p>
-    </div>
+            <a href="/logout"
+               class="btn btn-outline-danger btn-sm"
+               onclick="return confirmLogout();">
+                Logout
+            </a>
+        </div>
+    </nav>
 
+    <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
                 {{ message }}
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
             </div>
         {% endfor %}
     {% endwith %}
 
+    <!-- Heading -->
+    <div class="text-center mb-5">
+        <h1 class="fw-bold text-info">AI Phishing Detection Platform</h1>
+        <p class="text-light">
+            Detect suspicious URLs and phishing emails using intelligent
+            security analysis.
+        </p>
+    </div>
+
     <div class="row g-4">
 
+        <!-- URL Scanner -->
         <div class="col-md-6">
-            <div class="scanner-card">
-                <h3 class="mb-3">URL Phishing Scanner</h3>
+            <div class="card p-4 h-100">
+                <h3 class="text-info mb-3">URL Detection</h3>
 
-                <p class="text-muted-custom">
-                    Enter a website URL to check its phishing risk.
-                </p>
-
-                <form method="POST" action="/">
+                <form method="POST" onsubmit="showLoading(this.querySelector('button[type=submit]'))">
                     <input type="hidden" name="scan_type" value="url">
 
-                    <input
-                        type="text"
-                        name="url"
-                        class="form-control mb-3"
-                        placeholder="Enter website URL"
-                        required
-                    >
+                    <label class="form-label">Enter Website URL</label>
+
+                    <input type="text"
+                           name="url"
+                           class="form-control mb-3"
+                           placeholder="https://example.com"
+                           required>
 
                     <button type="submit" class="btn btn-info w-100">
                         Scan URL
                     </button>
                 </form>
+
+                {% if url_result %}
+                    <hr>
+
+                    <h5 class="text-info">URL Scan Result</h5>
+
+                    <p>
+                        <strong>Risk Score:</strong>
+                        {{ url_result.score }}/100
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        {{ url_result.status }}
+                    </p>
+
+                    <strong>Detection Reasons:</strong>
+
+                    {% if url_result.reasons %}
+                        <ul>
+                            {% for reason in url_result.reasons %}
+                                <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No suspicious indicators found.</p>
+                    {% endif %}
+
+                    <!-- VirusTotal Results -->
+                    <hr>
+                    <h5 class="text-info">VirusTotal Analysis</h5>
+
+                    {% if vt_result and vt_result.success %}
+                        {% if vt_result.stats %}
+                            <p class="text-success">Analysis Completed</p>
+
+                            <p>Malicious: {{ vt_result.stats.malicious }}</p>
+                            <p>Suspicious: {{ vt_result.stats.suspicious }}</p>
+                            <p>Harmless: {{ vt_result.stats.harmless }}</p>
+                            <p>Undetected: {{ vt_result.stats.undetected }}</p>
+                        {% else %}
+                            <p class="text-warning">
+                                Analysis is pending. Please try again later.
+                            </p>
+                        {% endif %}
+                    {% elif vt_result %}
+                        <p class="text-warning">
+                            VirusTotal: {{ vt_result.message }}
+                        </p>
+                    {% endif %}
+
+                {% endif %}
             </div>
         </div>
 
+        <!-- Email Scanner -->
         <div class="col-md-6">
-            <div class="scanner-card">
-                <h3 class="mb-3">Email Phishing Scanner</h3>
+            <div class="card p-4 h-100">
+                <h3 class="text-info mb-3">Email Detection</h3>
 
-                <p class="text-muted-custom">
-                    Paste an email message to identify suspicious content.
-                </p>
-
-                <form method="POST" action="/">
+                <form method="POST" onsubmit="showLoading(this.querySelector('button[type=submit]'))">
                     <input type="hidden" name="scan_type" value="email">
 
-                    <textarea
-                        name="email_text"
-                        class="form-control mb-3"
-                        rows="5"
-                        placeholder="Paste email content here..."
-                        required
-                    ></textarea>
+                    <label class="form-label">Paste Email Content</label>
 
-                    <button type="submit" class="btn btn-info w-100">
+                    <textarea name="email_text"
+                              id="email_text"
+                              class="form-control mb-2"
+                              rows="6"
+                              placeholder="Paste suspicious email here..."
+                              oninput="updateCharacterCount()"
+                              required></textarea>
+
+                    <small id="charCount" class="text-light">
+                        0 characters
+                    </small>
+
+                    <button type="submit" class="btn btn-info w-100 mt-3">
                         Scan Email
                     </button>
                 </form>
+
+                {% if email_result %}
+                    <hr>
+
+                    <h5 class="text-info">Email Scan Result</h5>
+
+                    <p>
+                        <strong>Risk Score:</strong>
+                        {{ email_result.score }}/100
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        {{ email_result.status }}
+                    </p>
+
+                    <strong>Detection Reasons:</strong>
+
+                    {% if email_result.reasons %}
+                        <ul>
+                            {% for reason in email_result.reasons %}
+                                <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No suspicious indicators found.</p>
+                    {% endif %}
+                {% endif %}
             </div>
         </div>
 
     </div>
 
-    {% if url_result %}
-    <div class="result-card mt-4">
-        <h3>URL Detection Result</h3>
-
-        <p class="text-muted-custom">
-            Scanned URL: {{ url_result.url }}
-        </p>
-
-        <div class="risk-score
-            {% if url_result.status == 'High Risk' %}
-                text-danger
-            {% elif url_result.status == 'Suspicious' %}
-                text-warning
-            {% else %}
-                text-success
-            {% endif %}
-        ">
-            {{ url_result.score }}/100
-        </div>
-
-        <h5 class="mt-2">Status: {{ url_result.status }}</h5>
-
-        <h6 class="mt-3">Detection Reasons:</h6>
-
-        {% if url_result.reasons %}
-        <ul>
-            {% for reason in url_result.reasons %}
-            <li>{{ reason }}</li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p>No suspicious indicators detected by the rule-based scanner.</p>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    {% if vt_result %}
-    <div class="result-card mt-4">
-        <h3 class="text-info">VirusTotal Security Report</h3>
-
-        <p>{{ vt_result.message }}</p>
-
-        {% if vt_result.status == "Completed" %}
-        <div class="row text-center mt-4">
-
-            <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-danger">{{ vt_result.malicious }}</h2>
-                <p>Malicious</p>
-            </div>
-
-            <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-warning">{{ vt_result.suspicious }}</h2>
-                <p>Suspicious</p>
-            </div>
-
-            <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-success">{{ vt_result.harmless }}</h2>
-                <p>Harmless</p>
-            </div>
-
-            <div class="col-6 col-md-3 mb-3">
-                <h2 class="text-info">{{ vt_result.undetected }}</h2>
-                <p>Undetected</p>
-            </div>
-
-        </div>
-
-        {% elif vt_result.status == "Pending" %}
-        <div class="alert alert-warning">
-            Analysis is still processing. Please try again later.
-        </div>
-
-        {% else %}
-        <div class="alert alert-danger">
-            {{ vt_result.message }}
-        </div>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    {% if email_result %}
-    <div class="result-card mt-4">
-        <h3>Email Detection Result</h3>
-
-        <div class="risk-score
-            {% if email_result.status == 'High Risk' %}
-                text-danger
-            {% elif email_result.status == 'Suspicious' %}
-                text-warning
-            {% else %}
-                text-success
-            {% endif %}
-        ">
-            {{ email_result.score }}/100
-        </div>
-
-        <h5 class="mt-2">Status: {{ email_result.status }}</h5>
-
-        <h6 class="mt-3">Detection Reasons:</h6>
-
-        {% if email_result.reasons %}
-        <ul>
-            {% for reason in email_result.reasons %}
-            <li>{{ reason }}</li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p>No suspicious indicators detected by the rule-based scanner.</p>
-        {% endif %}
-
-        {% if email_result.urls %}
-        <h6>URLs Found in Email:</h6>
-        <ul>
-            {% for link in email_result.urls %}
-            <li>{{ link }}</li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    <div class="text-center mt-5 mb-4">
-        <p class="text-muted-custom">
-            AI Phishing Detection Platform | Security Analysis Dashboard
-        </p>
-    </div>
+    <!-- Footer -->
+    <footer class="text-center mt-5 text-light">
+        <p>AI Phishing Detection Platform | Developed by Sneha Chaurasia</p>
+    </footer>
 
 </div>
+
+<!-- Bootstrap JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+<!-- Custom JavaScript -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>
